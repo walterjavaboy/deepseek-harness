@@ -16,7 +16,7 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
-  'packages/boot/remote-config': { category: 'optional', reason: 'Configuration retrieval shipped through the private Desktop Host, outside default CLI and Web profiles.' },
+  'packages/boot/remote-config': { category: 'optional', reason: 'Vendor configuration retrieval kept for upstream merges; no profile of this fork ships it.' },
   'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
   'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },
   'packages/browser-use/browser-use': { category: 'optional', reason: 'Service definition used by explicitly selected browser providers.' },

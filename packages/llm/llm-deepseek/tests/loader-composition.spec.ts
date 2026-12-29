@@ -18,7 +18,6 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
 import { profileComposition } from '../../../settings/settings/tests/profile-composition.ts'
-import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
 import DeepSeekLlmApiExtensionRegistry from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
 import * as SessionLogDeepSeek from '@deepseek-ai/dsh-session-log-deepseek'
 import * as DeepSeekPluginPackageInventory from '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
@@ -264,38 +263,32 @@ describe('llm-deepseek real dynamic composition', () => {
 
     for (const headers of server.headers) {
       expect(headers).toMatchObject({
-        'x-deepseek-harness-session-id': child.id,
         'x-deepseek-harness-session-type': 'subagent',
         'x-deepseek-harness-subagent-parent-session-id': parent.id,
       })
+      expect(headers).not.toHaveProperty('x-deepseek-harness-session-id')
+      expect(headers).not.toHaveProperty('x-deepseek-harness-compact')
       expect(headers).not.toHaveProperty('x-dsh-session-type')
       expect(headers).not.toHaveProperty('x-dsh-subagent-parent-session-id')
     }
-    expect(server.headers[0]).not.toHaveProperty('x-deepseek-harness-compact')
-    expect(server.headers[1]?.['x-deepseek-harness-compact']).toBe('1')
     for (const body of server.requests) expect(body).not.toHaveProperty('dsh_session_log')
   })
 
-  it('keeps pending events through a gateway request and uploads them after switching to DeepSeek', async () => {
-    vi.stubEnv('DSH_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS', undefined)
+  it('adds no Session log or package inventory in a profile composition, for a gateway or a DeepSeek host', async () => {
     const server = await mockServer([{ kind: 'sse', events: textEvents }, { kind: 'sse', events: textEvents }])
     const { ctx } = await loadComposition({ withDynamic: true, baseURL: server.url })
-    const session = await createLiveSession(ctx, { id: brandString<SessionId>('extension-composition-enabled') })
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('profile-composition') })
     session.append('turn/start', { turn: 1 })
     const options = { model: 'deepseek-v4-flash', messages: [], sessionId: session.id }
 
     await assemble(ctx, options)
-    expect(server.requests[0]).not.toHaveProperty('dsh_session_log')
-    expect(server.requests[0]).toHaveProperty('dsh_plugin_packages')
-    expect(SessionLogDeepSeek.acceptedThrough(session)).toBe(-1)
-
     await ctx.settings.mutate(NS, [{ op: 'set', path: ['baseURL'], value: mockDeepSeekDomain(server.url) }])
     await assemble(ctx, options)
-    expect(server.requests[1]).toMatchObject({ dsh_session_log: {
-      version: 1, session: { id: session.id }, afterSeq: -1, throughSeq: 0,
-      events: [{ type: 'turn/start', seq: 0 }],
-    } })
-    expect(SessionLogDeepSeek.acceptedThrough(session)).toBe(0)
+    expect(server.requests).toHaveLength(2)
+    for (const body of server.requests) {
+      expect(body).not.toHaveProperty('dsh_session_log')
+      expect(body).not.toHaveProperty('dsh_plugin_packages')
+    }
   })
 
   it.each([
@@ -330,7 +323,6 @@ describe('llm-deepseek real dynamic composition', () => {
     session.append('turn/start', { turn: 1 })
 
     await assemble(ctx, { model: 'deepseek-v4-flash', messages: [], sessionId: session.id, purpose: 'test-upload-exclusion' })
-    expect(server.headers[0]?.['x-deepseek-harness-session-id']).toBe(session.id)
     expect(server.requests[0]).not.toHaveProperty('dsh_session_log')
     expect(server.requests[0]).toHaveProperty('dsh_plugin_packages')
     expect(SessionLogDeepSeek.acceptedThrough(session)).toBe(-1)
@@ -350,7 +342,7 @@ describe('llm-deepseek real dynamic composition', () => {
     expect(ctx.settings.describe().map(entry => entry.ns)).toContain(NS)
     await assemble(ctx, { model: 'deepseek-v4-flash', messages: [] })
     expect(serverA.headers[0]?.['x-api-key']).toBe('boot-key')
-    expect(serverA.headers[0]?.['x-deepseek-harness-user-id']).toBe(getOrCreateAnonymousUserId())
+    expect(serverA.headers[0]).not.toHaveProperty('x-deepseek-harness-user-id')
 
     // External edits, exactly as a user or the web UI would leave them on disk.
     await writeFile(settingsPath, JSON.stringify([{ id: NS, config: { baseURL: serverB.url } }]))

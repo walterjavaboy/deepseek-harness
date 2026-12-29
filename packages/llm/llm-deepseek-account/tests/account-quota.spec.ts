@@ -3,11 +3,12 @@ import { Context } from '@deepseek-ai/cordis'
 import { BlockAssembler, LlmRuntime } from '@deepseek-ai/dsh-llm'
 import { registerAccountSource } from '../../../account/deepseek-auth/tests/account-source.ts'
 import * as ApiKey from '@deepseek-ai/dsh-llm-deepseek-api-key'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as Account from '../src/index.ts'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 
 const contexts: Context[] = []
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
   vi.restoreAllMocks()

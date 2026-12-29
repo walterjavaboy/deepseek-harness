@@ -1,5 +1,5 @@
 /** Turns on the official endpoint report credential failures on the model request, after the prompt is recorded. */
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import LlmRuntime, { createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -17,6 +17,7 @@ import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const contexts: Context[] = []
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
   vi.restoreAllMocks()

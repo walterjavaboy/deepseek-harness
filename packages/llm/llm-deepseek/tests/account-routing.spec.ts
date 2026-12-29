@@ -196,7 +196,7 @@ it('never borrows an account token for a missing API key', async () => {
   registerAccountSource(ctx, { token: url => resolveToken(url) })
   await ctx.use(LlmRuntime)
   await ctx.use(DeepSeekAuth)
-  await ctx.use(DeepSeek, {})
+  await ctx.use(DeepSeek, { baseURL: 'https://api.deepseek.com/anthropic' })
   await ctx.use(AccountProvider, {})
   const fetch = vi.spyOn(globalThis, 'fetch')
   const result = await assemble(ctx, { provider: 'deepseek-official', model: 'deepseek-v4-flash', messages: [] })

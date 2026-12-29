@@ -389,7 +389,7 @@ describe('the shipped Web composition', () => {
         'get_goal', 'job_kill', 'job_list', 'job_output', 'list_agents', 'list_subagent_models', 'plugin_manager', 'present', 'read', 'read_image',
         'schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view',
         'send_message', 'skill',
-        'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'wait_agent', 'web_fetch', 'web_search',
+        'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'wait_agent', 'web_fetch',
         'write',
       ])
       const { sections } = await ctx.systemPrompt.assemble({ scope: handle.agent })
@@ -1427,7 +1427,7 @@ describe('the default preset as a user setting', () => {
       })
       try {
         // An omitted preset id resolves the stored default instead of the composed default.
-        expect(await toolNames(ctx, handle.agent)).toEqual(['web_fetch', 'web_search'])
+        expect(await toolNames(ctx, handle.agent)).toEqual(['web_fetch'])
       } finally {
         await handle.dispose()
       }

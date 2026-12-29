@@ -411,7 +411,7 @@ describe('dsh web keyless CLI smoke', () => {
       `)
       expect(captured.tools?.map(tool => tool.name)).toEqual(['run_code'])
       expect(captured.system).toContain('tools.web_fetch: (args:')
-      expect(captured.system).toContain('tools.web_search: (args:')
+      expect(captured.system).not.toContain('tools.web_search: (args:')
     } finally {
       const closed = child.exitCode === null
         ? new Promise<void>((resolveClose) => { child.once('close', () => { resolveClose() }) })

@@ -216,7 +216,7 @@ describe('web e2e: plugin manager', () => {
         if (width < 768) {
           await probe.getByRole('button', { name: '返回插件列表', exact: true }).waitFor({ state: 'visible' })
         }
-        for (const [id, name] of [['subagent', '子智能体'], ['web-search', '网页搜索与获取'], ['agent-loop', 'Agent 循环'], ['shell', '终端']] as const) {
+        for (const [id, name] of [['subagent', '子智能体'], ['agent-loop', 'Agent 循环'], ['shell', '终端']] as const) {
           const back = probe.getByRole('button', { name: '返回插件列表', exact: true })
           if (await back.isVisible()) await back.click()
           await probe.getByRole('navigation', { name: '插件导航' }).getByRole('button', { name, exact: true }).click()
