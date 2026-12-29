@@ -6,6 +6,7 @@ import type { DeepSeekAuthorization } from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import {
   catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, resolveAdapterOptions, resolveListedCatalog,
+  UNCONFIGURED_BASE_URL,
 } from '@deepseek-ai/dsh-llm-deepseek'
 import type { DeepSeekRequestAuth, ListedCatalog, ListingView, ModelListing, ResolvedDeepSeekOptions } from '@deepseek-ai/dsh-llm-deepseek'
 import { cancelAccountTasks, installAccountTaskCancellation } from './account-tasks.ts'
@@ -27,6 +28,7 @@ interface AccountConnection extends ResolvedDeepSeekOptions {
 export function apply(ctx: Context, config: Config): void {
   const environment = launchEnvironmentOf(ctx)
   const settings = () => resolveAccountOptions(plainAccountOptions(config), environment)
+  const unconfigured = () => settings().protocol.baseURL === UNCONFIGURED_BASE_URL
   settings()
   // Every other DeepSeek consumer billed by the account sends the sign-in to this route's deployment.
   ctx.effect(() => ctx.deepseekAuth.connect('account', PROVIDER, () => ({ baseURL: settings().protocol.baseURL })), 'llm-deepseek-account: account deployment')
@@ -46,6 +48,9 @@ export function apply(ctx: Context, config: Config): void {
     { cause },
   )
   const resolveAuth = async (connection: ResolvedDeepSeekOptions, endpoint: string): Promise<DeepSeekRequestAuth | undefined> => {
+    if (connection.baseURL === UNCONFIGURED_BASE_URL) {
+      throw new LlmError('llm-deepseek-account: this installation has no model endpoint configured', 'MODEL_ENDPOINT_NOT_CONFIGURED')
+    }
     const credential = await requestCredential(connection.baseURL, endpoint)
     if (credential === undefined) return undefined
     return {
@@ -111,11 +116,12 @@ export function apply(ctx: Context, config: Config): void {
   registerDeepSeekProvider<AccountConnection>(ctx, PROVIDER, {
     providerName: 'DeepSeek Account',
     options: () => connectionOf(catalog.current()),
-    connect: async signal => connectionOf(await catalog.view(settings().catalog, signal)),
+    connect: async signal => connectionOf(unconfigured() ? catalog.current() : await catalog.view(settings().catalog, signal)),
     resolveAuth,
     missingCredential,
     admit: (connection, model) => { refuseListedModel(model, connection.catalog.refusals.get(model)) },
     discoverModels: async (provider) => {
+      if (unconfigured()) return []
       const view = await catalog.view(settings().catalog)
       if (!view.authenticated) return []
       const { offered, badges } = discovered(view).catalog

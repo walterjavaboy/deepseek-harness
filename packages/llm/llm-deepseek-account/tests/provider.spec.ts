@@ -86,6 +86,27 @@ it('keeps discovery and disposal independent across the two credential routes', 
   expect(ctx.llm.listConfigurableProviders()).toEqual([])
 })
 
+it('sends nothing and names the missing setting on both routes without a configured endpoint', async () => {
+  vi.stubEnv('DEEPSEEK_BASE_URL', undefined)
+  vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-api-key')
+  const fetched = vi.spyOn(globalThis, 'fetch')
+  const token = vi.fn(() => 'fixture-account-token')
+  const ctx = new Context()
+  contexts.push(ctx)
+  await ctx.use(LlmRuntime)
+  registerAccountSource(ctx, { token })
+  await ctx.use(DeepSeekAuth)
+  await ctx.use(Account, {})
+  await ctx.use(ApiKey, {})
+  for (const provider of ['deepseek-account', 'deepseek-official']) {
+    expect(await ctx.llm.listModels(provider)).toEqual([])
+    const chunks = await Array.fromAsync(ctx.llm.stream({ provider, model: 'deepseek-flash', messages: [] }))
+    expect(JSON.stringify(chunks)).toContain('MODEL_ENDPOINT_NOT_CONFIGURED')
+  }
+  expect(fetched).not.toHaveBeenCalled()
+  expect(token).not.toHaveBeenCalled()
+})
+
 it('resolves listed capabilities with this build\'s model knowledge', async () => {
   const server = await listing(json({ data: [FLASH, PRO] }))
   const ctx = await host(server.origin)

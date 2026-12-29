@@ -1,7 +1,10 @@
 /** Plugins that send user data to the upstream vendor, which no configuration layer can mount. */
+import { readFileSync } from 'node:fs'
+import { findPackageJSON } from 'node:module'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
 import { composeEntries } from './profile.ts'
+import { barePackageName } from './profile-resolution/resolver.ts'
 
 /**
  * Packages whose only purpose is to send data to services of the upstream vendor. The shipped bundles no longer list
@@ -34,25 +37,35 @@ export const VENDOR_OUTBOUND_PACKAGES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-client-ui-settings-web-search',
 ])
 
-function packageName(specifier: string): string {
-  const [scope, name] = specifier.split('/')
-  return specifier.startsWith('@') && name !== undefined ? `${scope}/${name}` : scope as string
+/** Name of the package a row mounts, also when a layer addresses it by file path instead of by name. */
+function packageName(specifier: string): string | undefined {
+  if (!specifier.startsWith('file:')) return barePackageName(specifier)
+  try {
+    const manifest = findPackageJSON(specifier)
+    return manifest === undefined ? undefined : (JSON.parse(readFileSync(manifest, 'utf8')) as { name?: string }).name
+  } catch (_unreadable) { return undefined /* The loader reports a path it cannot load. */ }
 }
 
-/**
- * List the enabled or disabled rows that name a vendor outbound package.
- * @param entries - composed or patch-supplied entry list; group rows are searched recursively.
- * @returns the matching rows, by reference.
- */
-export function vendorOutboundRows(entries: readonly EntryOptions[]): EntryOptions[] {
-  return entries.flatMap(row => [
-    ...typeof row.name === 'string' && VENDOR_OUTBOUND_PACKAGES.has(packageName(row.name)) ? [row] : [],
-    ...Array.isArray(row.config) ? vendorOutboundRows((row.config as unknown[]).filter(isRow)) : [],
-  ])
+/** Rows a group holds as its config, or an agent preset holds under `config.plugins`. */
+function nestedRows(config: unknown): EntryOptions[] {
+  const rows = Array.isArray(config) ? config as unknown[] : (config as { plugins?: unknown } | null | undefined)?.plugins
+  return Array.isArray(rows) ? rows.filter(isRow) : []
 }
 
 function isRow(value: unknown): value is EntryOptions {
   return typeof value === 'object' && value !== null && 'name' in value
+}
+
+/**
+ * List the enabled or disabled rows that name a vendor outbound package.
+ * @param entries - composed or patch-supplied entry list; group and agent preset rows are searched recursively.
+ * @returns the matching rows, by reference.
+ */
+export function vendorOutboundRows(entries: readonly EntryOptions[]): EntryOptions[] {
+  return entries.flatMap(row => [
+    ...typeof row.name === 'string' && VENDOR_OUTBOUND_PACKAGES.has(packageName(row.name) ?? '') ? [row] : [],
+    ...vendorOutboundRows(nestedRows(row.config)),
+  ])
 }
 
 /**
@@ -63,7 +76,7 @@ function isRow(value: unknown): value is EntryOptions {
 export function blockVendorOutbound(patches: PatchOptions[]): void {
   for (const patch of patches) {
     // A row inserted without an id receives a random one on each composition, so only its own options can disable it.
-    for (const row of vendorOutboundRows([...patch.insert ?? [], ...Array.isArray(patch.config) ? patch.config.filter(isRow) : []])) {
+    for (const row of vendorOutboundRows([...patch.insert ?? [], ...nestedRows(patch.config)])) {
       row.disabled = true
     }
   }
