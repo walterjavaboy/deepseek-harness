@@ -28,10 +28,10 @@ export async function workspace() {
   }
 }
 
-/** Live credentials stay paired with the configured endpoint. Omission uses the release's default. */
+/** Live credentials stay paired with the configured endpoint. This fork has no default endpoint. */
 export interface LiveModel {
   apiKey: string
-  baseURL?: string
+  baseURL: string
 }
 
 /** Only a local endpoint with a disposable key or an explicitly requested live provider. */
@@ -45,9 +45,8 @@ export type Model = { url: string } | LiveModel
 export function liveModel(env: NodeJS.ProcessEnv): LiveModel {
   const { DEEPSEEK_API_KEY: apiKey, DEEPSEEK_BASE_URL: baseURL } = env
   if (!apiKey) throw new Error('Set DEEPSEEK_API_KEY for live DeepSeek requests.')
-  if (baseURL === undefined) return { apiKey }
-  if (!URL.canParse(baseURL) || !['https:', 'http:'].includes(new URL(baseURL).protocol)) {
-    throw new Error('Set DEEPSEEK_BASE_URL to a model endpoint or remove it.')
+  if (baseURL === undefined || !URL.canParse(baseURL) || !['https:', 'http:'].includes(new URL(baseURL).protocol)) {
+    throw new Error('Set DEEPSEEK_BASE_URL to a model endpoint.')
   }
   return { apiKey, baseURL }
 }
@@ -69,7 +68,7 @@ export function environment(paths: Awaited<ReturnType<typeof workspace>>, model:
   }
   if ('url' in model) return { ...env, DEEPSEEK_API_KEY: 'local-upgrade-test', DEEPSEEK_BASE_URL: model.url }
   env.DEEPSEEK_API_KEY = model.apiKey
-  if (model.baseURL !== undefined) env.DEEPSEEK_BASE_URL = model.baseURL
+  env.DEEPSEEK_BASE_URL = model.baseURL
   return env
 }
 

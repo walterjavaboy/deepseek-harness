@@ -65,7 +65,7 @@ pnpm --silent run session:upgrades replay --html upgrades.html --json > upgrades
 <a id="chat"></a>
 ## 继续对话
 
-构建后，在启动环境设置 `DEEPSEEK_API_KEY`。真实模型命令会将密钥、选中的对话和新提示发往该版本的默认 DeepSeek 端点或已设置的 `DEEPSEEK_BASE_URL`。请检查端点是否可信，请求可能产生费用。程序拒绝保存包含本次密钥或自定义端点主机名的录制样本。程序隔离主目录和项目，关闭遥测和可选的会话日志上传，不从日常使用的 DSH 主目录复制凭据。真实聊天可按保存的权限使用工具。请只使用可信的样本集。
+构建后，在启动环境设置 `DEEPSEEK_API_KEY` 和 `DEEPSEEK_BASE_URL`。真实模型命令会将密钥、选中的对话和新提示发往 `DEEPSEEK_BASE_URL`。没有默认模型地址。请检查端点是否可信，请求可能产生费用。程序拒绝保存包含本次密钥或自定义端点主机名的录制样本。程序隔离主目录和项目，关闭遥测和可选的会话日志上传，不从日常使用的 DSH 主目录复制凭据。真实聊天可按保存的权限使用工具。请只使用可信的样本集。
 
 ```sh
 pnpm run session:upgrades replay --live

@@ -65,7 +65,7 @@ The runner finishes the selection and exits nonzero on any failed case. Only a f
 <a id="chat"></a>
 ## Continue a conversation
 
-After the build, set `DEEPSEEK_API_KEY` in the launch environment. Live commands send the key, selected conversation and new prompts to the release's default DeepSeek endpoint or to `DEEPSEEK_BASE_URL` if set. Check that you trust the endpoint. Requests can incur charges. The recorder refuses to save a live key or custom endpoint name found in a recording. The runner isolates the home and project, disables telemetry and optional Session-log upload, and never copies credentials from your normal DSH home. Live chat may use tools under the saved permissions. Use only trusted catalogs.
+After the build, set `DEEPSEEK_API_KEY` and `DEEPSEEK_BASE_URL` in the launch environment. Live commands send the key, selected conversation and new prompts to `DEEPSEEK_BASE_URL`. There is no default model endpoint. Check that you trust the endpoint. Requests can incur charges. The recorder refuses to save a live key or custom endpoint name found in a recording. The runner isolates the home and project, disables telemetry and optional Session-log upload, and never copies credentials from your normal DSH home. Live chat may use tools under the saved permissions. Use only trusted catalogs.
 
 ```sh
 pnpm run session:upgrades replay --live
