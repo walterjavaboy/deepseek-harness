@@ -1,5 +1,5 @@
-// Cold boot bounds shared settings reads and the Web Search credential reads
-// caused by their publication waves. No model call or replay fixture is involved.
+// Cold boot bounds shared settings reads and sends no credential read for the
+// Web Search card, which this fork does not ship. No model call or replay fixture is involved.
 import type { Browser, Page, Request, Route } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -8,8 +8,8 @@ import { newEnglishPage } from './support.ts'
 
 /** One eager read plus one first-connection reset closes the pre-subscription commit window. */
 const DESCRIBE_BUDGET = 2
-/** One eager Web Search credential read plus one per settings publication wave. */
-const WEB_SEARCH_CREDENTIAL_BUDGET = 3
+/** The Web Search card is not shipped, so nothing reads its key alone. */
+const WEB_SEARCH_CREDENTIAL_BUDGET = 0
 
 let scaffold: WebScaffold
 let browser: Browser
@@ -27,7 +27,7 @@ afterAll(async () => {
 })
 
 describe('startup RPC budget', () => {
-  it('keeps settings and Web Search credential reads at their publication counts', async () => {
+  it('keeps settings reads at their publication counts and reads no Web Search credential', async () => {
     page = await newEnglishPage(browser)
     watchConsole(page)
     const calls: string[] = []
@@ -36,9 +36,7 @@ describe('startup RPC budget', () => {
     const webSearchRequests = new Set<Request>()
     const credentialStarted = Promise.withResolvers<undefined>()
     let settingsFinished = 0
-    let webSearchFinished = 0
-    // Both settings answers must reach the card after it subscribes, regardless
-    // of plugin load order. The eager credential request proves that subscription.
+    // Settings answers are held until the page asks, regardless of plugin load order.
     const holdSettings = async (route: Route): Promise<void> => {
       await credentialStarted.promise
       await route.continue()
@@ -64,14 +62,13 @@ describe('startup RPC budget', () => {
     page.on('requestfinished', (request) => {
       pending.delete(request)
       if (new URL(request.url()).pathname === '/api/settings/describe') settingsFinished++
-      if (webSearchRequests.has(request)) webSearchFinished++
     })
     page.on('requestfailed', request => pending.delete(request))
     try {
       await page.goto(scaffold.authenticatedUrl)
       await page.getByRole('textbox', { name: 'Choose workspace' }).waitFor({ timeout: 30_000 })
+      credentialStarted.resolve(undefined)
       await expect.poll(() => settingsFinished, { timeout: 30_000 }).toBeGreaterThanOrEqual(DESCRIBE_BUDGET)
-      await expect.poll(() => webSearchFinished, { timeout: 30_000 }).toBeGreaterThanOrEqual(WEB_SEARCH_CREDENTIAL_BUDGET)
       await expect.poll(() => pending.size, { timeout: 30_000 }).toBe(0)
       const describeCount = calls.filter(method => method === 'settings/describe').length
       expect(describeCount, `startup /api calls:\n${calls.join('\n')}`).toBe(DESCRIBE_BUDGET)
