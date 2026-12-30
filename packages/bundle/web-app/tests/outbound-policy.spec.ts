@@ -10,6 +10,8 @@ const ROOT = fileURLToPath(new URL('../../../..', import.meta.url))
 const SHIPPED = ['packages/bundle/*', 'apps/desktop-host', 'apps/desktop', 'apps/cli']
 const files = (name: string) => globSync(SHIPPED.map(dir => `${dir}/${name}`), { cwd: ROOT }).sort()
 
+type Manifest = Partial<Record<'dependencies' | 'peerDependencies', Record<string, string>>>
+
 describe('shipped composition', () => {
   it.each(files('*.patch.yml'))('%s mounts no vendor outbound plugin', (file) => {
     const patches: PatchOptions[] = loadOverlayPatches('outbound', join(ROOT, file))
@@ -17,7 +19,8 @@ describe('shipped composition', () => {
   })
 
   it.each(files('package.json'))('%s installs no vendor outbound plugin', (file) => {
-    const manifest = JSON.parse(readFileSync(join(ROOT, file), 'utf8')) as Record<'dependencies' | 'peerDependencies', Record<string, string> | undefined>
-    expect(Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }).filter(name => VENDOR_OUTBOUND_PACKAGES.has(name))).toEqual([])
+    const manifest = JSON.parse(readFileSync(join(ROOT, file), 'utf8')) as Manifest
+    const installed = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })
+    expect(installed.filter(name => VENDOR_OUTBOUND_PACKAGES.has(name))).toEqual([])
   })
 })
