@@ -425,56 +425,60 @@ it('re-reads the account when the shared host returns from top-up, and not from 
   const host = injectedOf(platformHostEntry(c)!) as AccountPlatformHostInjected
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(null))
-  c.mock.remote.accountNotifications.getNotifications.mockResolvedValue(ok({ nextPollAfterSeconds: 300, notifications: [] }))
+  const extensionRefresh = vi.fn()
+  c.ctx.on('account-ui/refresh', extensionRefresh)
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view).toEqual(stored) })
   // The account becoming active already ran one shared refresh; measure only the
   // reads each return triggers from here.
-  await vi.waitFor(() => { expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenCalled() })
+  await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalled() })
   await c.flush()
-  c.mock.remote.accountNotifications.getNotifications.mockClear()
+  extensionRefresh.mockClear()
   c.mock.remote.account.getProfile.mockClear()
 
   // Usage changes nothing the account owns, so returning from it reads nothing.
   actions.openPlatformPage!('usage', vi.fn())
   host.closePage()
   await c.flush()
-  expect(mock.remote.accountNotifications.getNotifications).not.toHaveBeenCalled()
+  expect(extensionRefresh).not.toHaveBeenCalled()
+  expect(mock.remote.account.getProfile).not.toHaveBeenCalled()
 
   // Closing with no page showing is not a return, so it reads nothing either.
   host.closePage()
   await c.flush()
-  expect(mock.remote.accountNotifications.getNotifications).not.toHaveBeenCalled()
+  expect(extensionRefresh).not.toHaveBeenCalled()
+  expect(mock.remote.account.getProfile).not.toHaveBeenCalled()
 
   // Top up may have changed what the account holds, so its return runs the one
-  // shared refresh: the wallet reads and the unnotified-bonus read.
+  // shared refresh: the wallet reads and the reads of account extensions.
   actions.openPlatformPage!('top-up', vi.fn())
   host.closePage()
-  await vi.waitFor(() => { expect(mock.remote.accountNotifications.getNotifications).toHaveBeenCalledOnce() })
+  await vi.waitFor(() => { expect(extensionRefresh).toHaveBeenCalledOnce() })
   expect(mock.remote.account.getProfile).toHaveBeenCalledOnce()
 }, 60_000)
 
-it('re-reads profile and balance but no bonus for the onboarding recharge return, and nothing on supersede or release', async ({ start }) => {
+it('re-reads profile and balance but no extension for the onboarding recharge return, and nothing on supersede or release', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
   const c = await start()
   vi.stubGlobal('dshPlatform', { open: vi.fn(), setBounds: vi.fn(), close: vi.fn() })
   await c.reload(SELF)
   const actions = operations(c)
-  const track = vi.spyOn(c.ctx.productAnalytics, 'track')
   expect(actions).not.toHaveProperty('track')
   const onboarding = injectedOf(c.ctx.slots.entries('shell.overlay')
     .find(entry => entry.options.id === 'desktop-onboarding')!) as DesktopOnboardingInjected
-  onboarding.track?.('onboarding_page_view', { page_name: 'onboarding_recharge' })
-  expect(track).toHaveBeenCalledWith('onboarding_page_view', { page_name: 'onboarding_recharge' })
+  // The shipped roster has no product analytics, so reporting a page view must stay a no-op.
+  expect(c.ctx.get('productAnalytics')).toBeUndefined()
+  expect(() => onboarding.track?.('onboarding_page_view', { page_name: 'onboarding_recharge' })).not.toThrow()
   const host = injectedOf(platformHostEntry(c)!) as AccountPlatformHostInjected
   c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
   c.mock.remote.account.getBalance.mockResolvedValue(ok(null))
-  c.mock.remote.accountNotifications.getNotifications.mockResolvedValue(ok({ nextPollAfterSeconds: 300, notifications: [] }))
+  const extensionRefresh = vi.fn()
+  c.ctx.on('account-ui/refresh', extensionRefresh)
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view).toEqual(stored) })
-  await vi.waitFor(() => { expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenCalled() })
+  await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalled() })
   await c.flush()
-  const bonusesBefore = c.mock.remote.accountNotifications.getNotifications.mock.calls.length
+  extensionRefresh.mockClear()
   // The account becoming active already ran the shared refresh; measure only the
   // reads each later event triggers.
   c.mock.remote.account.getProfile.mockClear()
@@ -492,14 +496,14 @@ it('re-reads profile and balance but no bonus for the onboarding recharge return
   await c.flush()
   expect(c.mock.remote.account.getProfile).not.toHaveBeenCalled()
 
-  // The onboarding return re-reads profile and balance, and never the bonus: an
-  // unseen award must not be acknowledged behind the onboarding surface.
+  // The onboarding return re-reads profile and balance, and never the extensions:
+  // an unseen award must not be acknowledged behind the onboarding surface.
   onboarding.openPlatformPage!('top-up', () => {})
   host.closePage()
   await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce() })
   await vi.waitFor(() => { expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce() })
   await c.flush()
-  expect(c.mock.remote.accountNotifications.getNotifications.mock.calls.length).toBe(bonusesBefore)
+  expect(extensionRefresh).not.toHaveBeenCalled()
 }, 60_000)
 
 it('waits for an in-flight pre-return read before the post-top-up read', async ({ start }) => {
@@ -511,18 +515,17 @@ it('waits for an in-flight pre-return read before the post-top-up read', async (
   const host = injectedOf(platformHostEntry(c)!) as AccountPlatformHostInjected
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view).toEqual(stored) })
-  await vi.waitFor(() => { expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenCalled() })
+  await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalled() })
   await c.flush()
   c.mock.remote.account.getProfile.mockClear()
   c.mock.remote.account.getBalance.mockClear()
-  c.mock.remote.accountNotifications.getNotifications.mockClear()
+  const extensionRefresh = vi.fn()
+  c.ctx.on('account-ui/refresh', extensionRefresh)
   const pending = Promise.withResolvers<Awaited<ReturnType<typeof ok<AccountDetails['balance'] | null>>>>()
   c.mock.remote.account.getBalance.mockReturnValueOnce(pending.promise)
   try {
     c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
     await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce() })
-    // The baseline includes the frame's own notice read, which is not the return read.
-    const bonusesBeforeReturn = c.mock.remote.accountNotifications.getNotifications.mock.calls.length
 
     actions.openPlatformPage!('top-up', vi.fn())
     host.closePage()
@@ -534,9 +537,7 @@ it('waits for an in-flight pre-return read before the post-top-up read', async (
     pending.resolve(ok(null))
     await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledTimes(2) })
     await vi.waitFor(() => { expect(c.mock.remote.account.getBalance).toHaveBeenCalledTimes(2) })
-    await vi.waitFor(() => {
-      expect(c.mock.remote.accountNotifications.getNotifications.mock.calls.length).toBeGreaterThan(bonusesBeforeReturn)
-    })
+    await vi.waitFor(() => { expect(extensionRefresh).toHaveBeenCalledOnce() })
   } finally {
     // A failed assertion above must not strand the read the host is awaiting.
     pending.resolve(ok(null))
@@ -577,16 +578,17 @@ it('samples the build version, language, and UTC offset for every account call',
   const c = await start()
   const actions = operations(c)
   const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(480)
-  c.mock.remote.accountNotifications.getNotifications.mockResolvedValue(ok(null))
+  c.mock.remote.account.getProfile.mockResolvedValue(ok(profile))
+  c.mock.remote.account.getBalance.mockResolvedValue(ok(null))
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  await vi.waitFor(() => { expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenCalledTimes(1) })
-  expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenLastCalledWith({
+  await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledTimes(1) })
+  expect(c.mock.remote.account.getProfile).toHaveBeenLastCalledWith({
     version: '0.0.0-test', locale: 'en', timezoneOffsetSeconds: -28_800,
   })
   // The next call reads the zone again instead of reusing the first sample.
   offset.mockReturnValue(-300)
   await actions.refreshAccount()
-  expect(c.mock.remote.accountNotifications.getNotifications).toHaveBeenLastCalledWith({
+  expect(c.mock.remote.account.getProfile).toHaveBeenLastCalledWith({
     version: '0.0.0-test', locale: 'en', timezoneOffsetSeconds: 18_000,
   })
 }, 60_000)

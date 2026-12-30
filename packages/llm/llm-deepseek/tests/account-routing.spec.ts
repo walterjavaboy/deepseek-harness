@@ -1,7 +1,7 @@
 /** Account route cancellation uses the real loop, registry, and tool lifecycle. */
 import { createTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { registerAccountSource } from '../../../account/deepseek-auth/tests/account-source.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -21,6 +21,7 @@ import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import { assemble } from './assemble.ts'
 
 const contexts: Context[] = []
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 afterEach(async () => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()

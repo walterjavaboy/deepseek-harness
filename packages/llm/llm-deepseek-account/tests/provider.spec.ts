@@ -100,7 +100,8 @@ it('sends nothing and names the missing setting on both routes without a configu
   await ctx.use(ApiKey, {})
   for (const provider of ['deepseek-account', 'deepseek-official']) {
     expect(await ctx.llm.listModels(provider)).toEqual([])
-    const chunks = await Array.fromAsync(ctx.llm.stream({ provider, model: 'deepseek-flash', messages: [] }))
+    const chunks: unknown[] = []
+    for await (const chunk of ctx.llm.stream({ provider, model: 'deepseek-flash', messages: [] })) chunks.push(chunk)
     expect(JSON.stringify(chunks)).toContain('MODEL_ENDPOINT_NOT_CONFIGURED')
   }
   expect(fetched).not.toHaveBeenCalled()
