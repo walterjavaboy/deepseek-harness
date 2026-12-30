@@ -27,6 +27,7 @@ const REMOVED_VENDOR_FEATURES = [
   'apps/web/tests/message-feedback-protocol.snapshot.ts',
   'apps/web/tests/session-log-upload.e2e.ts',
   'apps/web/tests/web-search-round.e2e.ts',
+  'apps/web/tests/bonus-notice.e2e.ts',
 ]
 
 export default defineConfig({
