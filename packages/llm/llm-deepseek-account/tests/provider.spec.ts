@@ -98,8 +98,11 @@ it('sends nothing and names the missing setting on both routes without a configu
   await ctx.use(DeepSeekAuth)
   await ctx.use(Account, {})
   await ctx.use(ApiKey, {})
+  // The account route has no listing without an endpoint. The API-key route still
+  // advertises the configured catalog, and neither route sends a request.
+  expect(await ctx.llm.listModels('deepseek-account')).toEqual([])
+  expect((await ctx.llm.listModels('deepseek-official')).map(model => model.id)).toEqual(['deepseek-flash', 'deepseek-v4-pro'])
   for (const provider of ['deepseek-account', 'deepseek-official']) {
-    expect(await ctx.llm.listModels(provider)).toEqual([])
     const chunks: unknown[] = []
     for await (const chunk of ctx.llm.stream({ provider, model: 'deepseek-flash', messages: [] })) chunks.push(chunk)
     expect(JSON.stringify(chunks)).toContain('MODEL_ENDPOINT_NOT_CONFIGURED')
