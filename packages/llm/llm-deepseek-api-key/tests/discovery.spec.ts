@@ -116,3 +116,19 @@ it('fails a model listing whose credential store cannot be read with the store\'
     await ctx.fiber.dispose()
   }
 })
+
+it('advertises the configured catalog with an API key while no endpoint is configured', async () => {
+  vi.stubEnv('DEEPSEEK_BASE_URL', undefined)
+  vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-api-key')
+  const ctx = new Context()
+  try {
+    await ctx.use(LlmRuntime)
+    await ctx.use(DeepSeekAuth)
+    await ctx.use(ApiKey, { models: [{ id: 'configured-model' }] })
+    expect(await ctx.llm.listModels('deepseek-official')).toEqual([
+      expect.objectContaining({ provider: 'deepseek-official', id: 'configured-model' }),
+    ])
+  } finally {
+    await ctx.fiber.dispose()
+  }
+})

@@ -4,6 +4,7 @@ import { APP_IDENTITY, INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/ds
 import type { LlmModelBadge } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { DeepSeekAuthError } from '@deepseek-ai/dsh-deepseek-auth'
+import { credentialRefConfigured } from '@deepseek-ai/dsh-credentials'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import {
   catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, resolveListedCatalog, UNCONFIGURED_BASE_URL,
@@ -116,7 +117,12 @@ export function apply(ctx: Context, config: Config): void {
     admit: (connection, model) => { refuseListedModel(model, connection.refusals.get(model)) },
     discoverModels: async (provider) => {
       const connection = options()
-      if (connection.baseURL === UNCONFIGURED_BASE_URL) return []
+      // Without an endpoint only the configured catalog is known; listing it sends no request.
+      if (connection.baseURL === UNCONFIGURED_BASE_URL) {
+        // Releasing the key needs the endpoint it is bound to; without one, only whether a key exists is read.
+        if (!await credentialRefConfigured(ctx, connection.apiKeyEnv)) return []
+        return connection.models.map(model => catalogModelInfo(provider, model))
+      }
       if (connection.listing === undefined) {
         if (await resolveAuth(connection, connection.baseURL) === undefined) return []
         return connection.models.map(model => catalogModelInfo(provider, model))
