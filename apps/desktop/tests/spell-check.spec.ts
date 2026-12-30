@@ -1,11 +1,10 @@
 import { EventEmitter } from 'node:events'
-import type { App } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 import { disableDictionaryDownloads } from '../src/spell-check.ts'
 
 function createSession(platform: NodeJS.Platform) {
   const app = new EventEmitter()
-  disableDictionaryDownloads(app as unknown as App, platform)
+  disableDictionaryDownloads(app, platform)
   const session = { setSpellCheckerLanguages: vi.fn(), setSpellCheckerEnabled: vi.fn() }
   app.emit('session-created', session)
   return session
