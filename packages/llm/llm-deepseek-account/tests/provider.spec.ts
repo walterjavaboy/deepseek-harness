@@ -1,7 +1,7 @@
 /** The account route serves its /models listing, gates models, and keeps discovery independent of the API-key route. */
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import LlmRuntime, { type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
@@ -22,6 +22,7 @@ const requires = (version: string) => ({ client_requirements: { 'deepseek-harnes
 
 const contexts: Context[] = []
 const servers: Server[] = []
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
   await Promise.all(servers.splice(0).map(server => new Promise(resolve => server.close(resolve))))
@@ -83,6 +84,31 @@ it('keeps discovery and disposal independent across the two credential routes', 
   expect(ctx.llm.listProviders().map(row => row.id)).toEqual(['deepseek-official'])
   await official.dispose()
   expect(ctx.llm.listConfigurableProviders()).toEqual([])
+})
+
+it('sends nothing and names the missing setting on both routes without a configured endpoint', async () => {
+  vi.stubEnv('DEEPSEEK_BASE_URL', undefined)
+  vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-api-key')
+  const fetched = vi.spyOn(globalThis, 'fetch')
+  const token = vi.fn(() => 'fixture-account-token')
+  const ctx = new Context()
+  contexts.push(ctx)
+  await ctx.use(LlmRuntime)
+  registerAccountSource(ctx, { token })
+  await ctx.use(DeepSeekAuth)
+  await ctx.use(Account, {})
+  await ctx.use(ApiKey, {})
+  // The account route has no listing without an endpoint. The API-key route still
+  // advertises the configured catalog, and neither route sends a request.
+  expect(await ctx.llm.listModels('deepseek-account')).toEqual([])
+  expect((await ctx.llm.listModels('deepseek-official')).map(model => model.id)).toEqual(['deepseek-flash', 'deepseek-v4-pro'])
+  for (const provider of ['deepseek-account', 'deepseek-official']) {
+    const chunks: unknown[] = []
+    for await (const chunk of ctx.llm.stream({ provider, model: 'deepseek-flash', messages: [] })) chunks.push(chunk)
+    expect(JSON.stringify(chunks)).toContain('MODEL_ENDPOINT_NOT_CONFIGURED')
+  }
+  expect(fetched).not.toHaveBeenCalled()
+  expect(token).not.toHaveBeenCalled()
 })
 
 it('resolves listed capabilities with this build\'s model knowledge', async () => {

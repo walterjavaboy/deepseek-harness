@@ -16,7 +16,21 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
-  'packages/boot/remote-config': { category: 'optional', reason: 'Configuration retrieval shipped through the private Desktop Host, outside default CLI and Web profiles.' },
+  'packages/boot/remote-config': { category: 'optional', reason: 'Vendor configuration retrieval kept for upstream merges; no profile of this fork ships it.' },
+  'packages/account/deepseek-chat-import': { category: 'optional', reason: 'Vendor chat import kept for upstream merges; no profile of this fork ships it.' },
+  'packages/client/ui-account-notifications': { category: 'optional', reason: 'Vendor account notices kept for upstream merges; no profile of this fork ships it.' },
+  'packages/client/ui-message-feedback': { category: 'optional', reason: 'Feedback surface that uploads the Session to the vendor, kept for upstream merges; no profile of this fork ships it.' },
+  'packages/client/ui-settings-session-log': { category: 'optional', reason: 'Vendor Session log setting kept for upstream merges; no profile of this fork ships it.' },
+  'packages/client/ui-settings-web-search': { category: 'optional', reason: 'Vendor web search setting kept for upstream merges; no profile of this fork ships it.' },
+  'packages/host/product-telemetry-otel': { category: 'optional', reason: 'Vendor product analytics export kept for upstream merges; no profile of this fork ships it.' },
+  'packages/identity/anonymous-user-id': { category: 'optional', reason: 'Identifier read only by vendor telemetry and feedback, kept for upstream merges; no profile of this fork ships it.' },
+  'packages/llm/plugin-package-inventory-deepseek': { category: 'optional', reason: 'Vendor plugin inventory request field kept for upstream merges; no profile of this fork ships it.' },
+  'packages/session/session-log-deepseek': { category: 'optional', reason: 'Vendor Session log request field kept for upstream merges; no profile of this fork ships it.' },
+  'packages/session/session-telemetry': { category: 'optional', reason: 'Service definition of vendor Session telemetry kept for upstream merges; no profile of this fork ships it.' },
+  'packages/session/session-telemetry-otel': { category: 'optional', reason: 'Vendor Session telemetry export kept for upstream merges; no profile of this fork ships it.' },
+  'packages/telemetry/host-environment': { category: 'optional', reason: 'Hardware facts read only by vendor product analytics, kept for upstream merges; no profile of this fork ships it.' },
+  'packages/web/web-deepseek-api': { category: 'optional', reason: 'Vendor search and page retrieval kept for upstream merges; no profile of this fork ships it.' },
+  'packages/web/web-search-deepseek': { category: 'optional', reason: 'Vendor web search kept for upstream merges; no profile of this fork ships it.' },
   'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
   'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },
   'packages/browser-use/browser-use': { category: 'optional', reason: 'Service definition used by explicitly selected browser providers.' },

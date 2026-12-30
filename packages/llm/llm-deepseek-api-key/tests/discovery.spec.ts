@@ -1,9 +1,11 @@
 /** Model discovery requires the API-key route's own credential. */
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import * as ApiKey from '../src/index.ts'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
+
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 
 it.each([undefined, ''])('hides models without an API key: %j', async (key) => {
   vi.stubEnv('DEEPSEEK_API_KEY', key)
@@ -110,6 +112,22 @@ it('fails a model listing whose credential store cannot be read with the store\'
     await ctx.use(DeepSeekAuth)
     await ctx.use(ApiKey, { models: [{ id: 'configured-model' }] })
     await expect(ctx.llm.listModels('deepseek-official')).rejects.toBe(failure)
+  } finally {
+    await ctx.fiber.dispose()
+  }
+})
+
+it('advertises the configured catalog with an API key while no endpoint is configured', async () => {
+  vi.stubEnv('DEEPSEEK_BASE_URL', undefined)
+  vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-api-key')
+  const ctx = new Context()
+  try {
+    await ctx.use(LlmRuntime)
+    await ctx.use(DeepSeekAuth)
+    await ctx.use(ApiKey, { models: [{ id: 'configured-model' }] })
+    expect(await ctx.llm.listModels('deepseek-official')).toEqual([
+      expect.objectContaining({ provider: 'deepseek-official', id: 'configured-model' }),
+    ])
   } finally {
     await ctx.fiber.dispose()
   }

@@ -10,7 +10,6 @@
   - button "dsh-web-scaffold-defaults"
   - heading "内置" [level=2]
   - button "子智能体"
-  - button "网页搜索与获取"
   - button "Agent 循环"
   - button "终端"
   - button "自动电脑操作"

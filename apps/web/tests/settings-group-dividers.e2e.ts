@@ -44,9 +44,11 @@ async function assertLines(outlet: Locator, hairline: string) {
 }
 
 async function assertBuiltInCardEdges(settings: Locator, hairline: string) {
-  // The default composition registers two Data management rows, Session-log upload and the DeepSeek chat import,
-  // and one Updates row.
-  for (const [group, registrations] of [['data', 2], ['updates', 1]] as const) {
+  // The default composition registers no Data management row, since Session-log upload and the DeepSeek chat import
+  // are not shipped, and one Updates row.
+  await expect.poll(() => settings.getByRole('heading', { name: 'Version and updates', exact: true }).isVisible()).toBe(true)
+  expect(await settings.getByRole('heading', { name: 'Data management', exact: true }).isVisible()).toBe(false)
+  for (const [group, registrations] of [['updates', 1]] as const) {
     const outlet = settings.locator(`[data-slot="settings.general.group.${group}.item"]`)
     const roots = outlet.locator(':scope > [data-slot-item] > *')
     await roots.last().waitFor()

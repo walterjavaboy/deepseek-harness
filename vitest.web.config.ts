@@ -16,6 +16,20 @@ try {
   // Without a root .env, tests read credentials from the process environment.
 }
 
+// Scenarios of features this fork does not ship (see app-boot `outbound-policy.ts`). The files stay so upstream
+// merges apply cleanly.
+const REMOVED_VENDOR_FEATURES = [
+  'apps/web/tests/deepseek-chat-import.e2e.ts',
+  'apps/web/tests/deepseek-chat-import-account.e2e.ts',
+  'apps/web/tests/feedback-command.e2e.ts',
+  'apps/web/tests/feedback-release.e2e.ts',
+  'apps/web/tests/message-feedback.e2e.ts',
+  'apps/web/tests/message-feedback-protocol.snapshot.ts',
+  'apps/web/tests/session-log-upload.e2e.ts',
+  'apps/web/tests/web-search-round.e2e.ts',
+  'apps/web/tests/bonus-notice.e2e.ts',
+]
+
 export default defineConfig({
   // Same resolution note as vitest.config.ts: the tsconfig.base.json paths
   // facade has no include (match-all), so apps/web/tests resolves bare
@@ -33,7 +47,7 @@ export default defineConfig({
       'apps/web/tests/**/*.snapshot.ts',
       'packages/experimental/inspector/tests/client-browser.e2e.ts',
       'packages/client/ui-device-info/tests/built-lib.e2e.ts',
-    ], configDefaults.exclude),
+    ], [...configDefaults.exclude, ...REMOVED_VENDOR_FEATURES]),
     // Local and record runs stay serial. CI runs workspace-mutating HMR and
     // dynamic Cordis lifecycle coverage before parallelizing the remaining files.
     testTimeout: 180_000,

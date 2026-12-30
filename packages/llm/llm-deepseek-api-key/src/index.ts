@@ -4,9 +4,10 @@ import { APP_IDENTITY, INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/ds
 import type { LlmModelBadge } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { DeepSeekAuthError } from '@deepseek-ai/dsh-deepseek-auth'
+import { credentialRefConfigured } from '@deepseek-ai/dsh-credentials'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import {
-  catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, resolveListedCatalog,
+  catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, resolveListedCatalog, UNCONFIGURED_BASE_URL,
 } from '@deepseek-ai/dsh-llm-deepseek'
 import type { CatalogRefusal, DeepSeekCatalogModel, DeepSeekRequestAuth, ListingView, ModelListing } from '@deepseek-ai/dsh-llm-deepseek'
 import { Config, plainOptions, resolveAdapterOptions } from './config.ts'
@@ -47,6 +48,9 @@ export function apply(ctx: Context, config: Config): void {
    * as this route's `INVALID_CREDENTIAL`; store failures propagate.
    */
   const resolveAuth = async (connection: ResolvedDeepSeekOptions, endpoint: string): Promise<DeepSeekRequestAuth | undefined> => {
+    if (connection.baseURL === UNCONFIGURED_BASE_URL) {
+      throw new LlmError('llm-deepseek: this installation has no model endpoint configured', 'MODEL_ENDPOINT_NOT_CONFIGURED')
+    }
     try {
       return await ctx.deepseekAuth.authorize({
         consumer: settingsNs, accepts: ['api-key'], billing: 'api-key', destination: { url: endpoint },
@@ -113,6 +117,12 @@ export function apply(ctx: Context, config: Config): void {
     admit: (connection, model) => { refuseListedModel(model, connection.refusals.get(model)) },
     discoverModels: async (provider) => {
       const connection = options()
+      // Without an endpoint only the configured catalog is known; listing it sends no request.
+      if (connection.baseURL === UNCONFIGURED_BASE_URL) {
+        // Releasing the key needs the endpoint it is bound to; without one, only whether a key exists is read.
+        if (!await credentialRefConfigured(ctx, connection.apiKeyEnv)) return []
+        return connection.models.map(model => catalogModelInfo(provider, model))
+      }
       if (connection.listing === undefined) {
         if (await resolveAuth(connection, connection.baseURL) === undefined) return []
         return connection.models.map(model => catalogModelInfo(provider, model))

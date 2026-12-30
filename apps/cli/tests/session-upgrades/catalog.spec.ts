@@ -112,7 +112,7 @@ describe('historical DSH writers', () => {
     try {
       const settings = { DEEPSEEK_API_KEY: 'fixture-key', DEEPSEEK_BASE_URL: 'https://inference.example.com/v1' }
       expect(environment(paths, liveModel(settings))).toMatchObject(settings)
-      expect(environment(paths, liveModel({ DEEPSEEK_API_KEY: 'fixture-key' }))).not.toHaveProperty('DEEPSEEK_BASE_URL')
+      expect(() => liveModel({ DEEPSEEK_API_KEY: 'fixture-key' })).toThrow('DEEPSEEK_BASE_URL')
       expect(() => liveModel({})).toThrow('DEEPSEEK_API_KEY')
       expect(() => liveModel({ ...settings, DEEPSEEK_BASE_URL: ' ' })).toThrow('DEEPSEEK_BASE_URL')
     } finally {

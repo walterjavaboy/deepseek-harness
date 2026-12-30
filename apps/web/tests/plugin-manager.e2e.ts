@@ -216,7 +216,7 @@ describe('web e2e: plugin manager', () => {
         if (width < 768) {
           await probe.getByRole('button', { name: '返回插件列表', exact: true }).waitFor({ state: 'visible' })
         }
-        for (const [id, name] of [['subagent', '子智能体'], ['web-search', '网页搜索与获取'], ['agent-loop', 'Agent 循环'], ['shell', '终端']] as const) {
+        for (const [id, name] of [['subagent', '子智能体'], ['agent-loop', 'Agent 循环'], ['shell', '终端']] as const) {
           const back = probe.getByRole('button', { name: '返回插件列表', exact: true })
           if (await back.isVisible()) await back.click()
           await probe.getByRole('navigation', { name: '插件导航' }).getByRole('button', { name, exact: true }).click()
@@ -910,7 +910,7 @@ describe('web e2e: plugin manager', () => {
         expect(await welcome.evaluate((element, original) => element === original, welcomeNode)).toBe(true)
         expect(await artwork.evaluate((element, original) => element === original, artworkNode)).toBe(true)
         const loaded = await measureLanding()
-        expect(await basic.locator('[data-plugin-item]').count()).toBe(cuaSupported ? 5 : 4)
+        expect(await basic.locator('[data-plugin-item]').count()).toBe(cuaSupported ? 4 : 3)
         const compare = (name: string, a: typeof loading.pageHeader, b: typeof loaded.pageHeader, axes: readonly (keyof typeof a)[] = ['x', 'y', 'width', 'height']) => {
           for (const axis of axes) {
             expect(Math.abs(a[axis] - b[axis]), `${width}px ${name}.${axis}: loading=${a[axis]}, loaded=${b[axis]}`).toBeLessThanOrEqual(0.5)
@@ -1301,7 +1301,7 @@ describe('web e2e: plugin manager', () => {
       .toBe(cuaSupported ? 1 : 0)
     // Profile bundles stay in Installed; configuration pages and offered bundles have their own groups.
     expect(await panel.locator('[data-mine-group="installed"] [data-plugin-package]').count()).toBe(2)
-    expect(await panel.locator('[data-mine-group="builtin"] [data-plugin-item]').count()).toBe(cuaSupported ? 5 : 4)
+    expect(await panel.locator('[data-mine-group="builtin"] [data-plugin-item]').count()).toBe(cuaSupported ? 4 : 3)
     expect(await panel.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-inspector"]').count()).toBe(0)
     expect(await panel.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-voice-input-bundle"]').getByRole('switch').count()).toBe(0)
     expect(await panel.locator('[data-plugin-package="@deepseek-ai/dsh-experimental-plugin-market-bundle"]').getByRole('switch').count()).toBe(0)
@@ -1924,7 +1924,7 @@ describe('web e2e: plugin manager', () => {
       // Schedule ships in the delivered composition, so no bundle card carries it in either language.
       expect(await panel.getByRole('button', { name: 'Automation tasks', exact: true }).count()).toBe(0)
       // The official configuration pages follow the language too, from their own dictionary.
-      for (const title of ['Shell', 'Agent loop', 'Subagent', 'Web search and fetch']) {
+      for (const title of ['Shell', 'Agent loop', 'Subagent']) {
         await panel.getByRole('button', { name: title, exact: true }).waitFor()
       }
     } finally {

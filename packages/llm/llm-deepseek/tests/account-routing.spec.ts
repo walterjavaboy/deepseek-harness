@@ -1,7 +1,7 @@
 /** Account route cancellation uses the real loop, registry, and tool lifecycle. */
 import { createTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { registerAccountSource } from '../../../account/deepseek-auth/tests/account-source.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -21,6 +21,7 @@ import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import { assemble } from './assemble.ts'
 
 const contexts: Context[] = []
+beforeEach(() => { vi.stubEnv('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic') })
 afterEach(async () => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
@@ -196,7 +197,7 @@ it('never borrows an account token for a missing API key', async () => {
   registerAccountSource(ctx, { token: url => resolveToken(url) })
   await ctx.use(LlmRuntime)
   await ctx.use(DeepSeekAuth)
-  await ctx.use(DeepSeek, {})
+  await ctx.use(DeepSeek, { baseURL: 'https://api.deepseek.com/anthropic' })
   await ctx.use(AccountProvider, {})
   const fetch = vi.spyOn(globalThis, 'fetch')
   const result = await assemble(ctx, { provider: 'deepseek-official', model: 'deepseek-v4-flash', messages: [] })

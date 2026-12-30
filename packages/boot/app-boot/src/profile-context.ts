@@ -2,6 +2,7 @@
 import { join } from 'node:path'
 import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'
 import { loadOptionalPatches, loadOverlayPatches } from './index.ts'
+import { blockVendorOutbound } from './outbound-policy.ts'
 import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
 
 /** Application-owned package manager executable; environment applies only to package operations. */
@@ -116,5 +117,6 @@ export function readProfilePatches(
       if (id === 'desktop-product-telemetry' || id === 'product-analytics') patches.push({ id, disabled: true })
     }
   }
+  blockVendorOutbound(patches)
   return patches
 }

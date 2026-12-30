@@ -39,6 +39,7 @@ export const FAILURE_RULES: ReadonlyMap<string, FailureRule> = new Map(Object.en
   PI_AI_ERROR: { cause: 'providerError', action: 'resendOrChooseModel', diagnostic: true },
 
   NO_ADAPTER: { cause: 'providerUnavailable', action: 'chooseModel', diagnostic: false },
+  MODEL_ENDPOINT_NOT_CONFIGURED: { cause: 'endpointNotConfigured', action: 'contactAdministrator', diagnostic: false },
   UNKNOWN_MODEL: { cause: 'unknownModel', action: 'chooseModel', diagnostic: false },
   MODEL_UNSUPPORTED: { cause: 'modelUnsupported', action: 'chooseModel', diagnostic: false },
   CLIENT_UPGRADE_REQUIRED: { cause: 'upgradeRequired', action: 'upgrade', diagnostic: true },

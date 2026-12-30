@@ -454,7 +454,8 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
     await page.close()
   })
 
-  it('leaves a bonus unacknowledged on onboarding exit and presents it only in the workspace', async () => {
+  // Account notifications are not shipped, so a bonus is neither read nor acknowledged.
+  it.skip('leaves a bonus unacknowledged on onboarding exit and presents it only in the workspace', async () => {
     bonusOffered = true
     walletBalance = '5.00'
     const observations: string[] = []

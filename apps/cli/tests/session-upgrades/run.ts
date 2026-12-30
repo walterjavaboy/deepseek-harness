@@ -24,7 +24,7 @@ const usage = `Usage: pnpm run session:upgrades <command> [options]
   --case <id>         Select a single case by its directory name.
   --version <version> Select all cases written by one exact release.
   --catalog <path>    Read or write a separate catalog.
-  --live              Use DEEPSEEK_API_KEY and the optional DEEPSEEK_BASE_URL.
+  --live              Use DEEPSEEK_API_KEY and DEEPSEEK_BASE_URL.
   --html <file>       Write replay or verification coverage to a new HTML file.
   --jobs <n>          Run up to 8 keyless replay cases at once. Defaults to 1.
   --json              Print a JSON report for record, verify or replay.

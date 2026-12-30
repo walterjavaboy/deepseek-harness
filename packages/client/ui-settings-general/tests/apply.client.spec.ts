@@ -135,7 +135,6 @@ describe('ui-settings-general apply', () => {
 
   it('reports a Coding Tools toggle only when a known value changes to the requested one', async ({ mock, start }) => {
     const { c } = await client(mock, start)
-    const track = vi.spyOn(c.ctx.productAnalytics, 'track')
     const form = c.ctx.configForms.get<{ enabled: boolean }>('ui-settings')
     const snapshot = form.getSnapshot()
     let value: { enabled: boolean } | undefined = { enabled: false }
@@ -156,36 +155,33 @@ describe('ui-settings-general apply', () => {
 
     // The event carries the click time, before the write settles.
     await row.setEnabled(true)
-    expect(track).toHaveBeenCalledExactlyOnceWith('code_work_view_toggle', { is_enabled: true }, 100)
+    expect(write).toHaveBeenCalledExactlyOnceWith(true)
 
     // Requesting the current value writes but changes nothing.
     await row.setEnabled(true)
     expect(write).toHaveBeenCalledTimes(2)
-    expect(track).toHaveBeenCalledOnce()
+    expect(value).toEqual({ enabled: true })
 
     // A write that settles without the requested value is not a toggle.
     accepted = false
     await row.setEnabled(false)
     expect(value).toEqual({ enabled: true })
-    expect(track).toHaveBeenCalledOnce()
 
     // A rejected write reports its failure and no toggle.
     accepted = true
     write.mockRejectedValueOnce(new Error('not accepted'))
     await expect(row.setEnabled(false)).rejects.toThrow('not accepted')
-    expect(track).toHaveBeenCalledOnce()
+    expect(value).toEqual({ enabled: true })
 
-    // Without a known previous value the change cannot be attributed.
+    // Without a known previous value the write still applies.
     value = undefined
     await row.setEnabled(false)
     expect(value).toEqual({ enabled: false })
-    expect(track).toHaveBeenCalledOnce()
 
     value = { enabled: true }
     now = 300
     await row.setEnabled(false)
-    expect(track).toHaveBeenCalledTimes(2)
-    expect(track).toHaveBeenLastCalledWith('code_work_view_toggle', { is_enabled: false }, 300)
+    expect(write).toHaveBeenLastCalledWith(false)
   })
 
   it('registers all eight settings dictionaries and frees the seats when its row unloads', async ({ mock, start }) => {

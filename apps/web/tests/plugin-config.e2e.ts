@@ -93,13 +93,13 @@ describe('web e2e: plugin configuration pages', () => {
     const panel = await openPlugins()
 
     // Every page the shipped web composition exposes: the shell executor, the
-    // agent loop, subagent selection, and the DeepSeek search provider.
-    await panel.getByRole('button', { name: '网页搜索与获取', exact: true }).waitFor({ timeout: 20_000 })
+    // agent loop, and subagent selection.
+    await panel.getByRole('button', { name: '子智能体', exact: true }).waitFor({ timeout: 20_000 })
     const basic = panel.locator('[data-mine-group="builtin"]')
-    expect(await basic.locator('[data-plugin-item]').count()).toBe(cuaSupported ? 5 : 4)
+    expect(await basic.locator('[data-plugin-item]').count()).toBe(cuaSupported ? 4 : 3)
     expect(await basic.locator('[data-plugin-item]').evaluateAll(rows => rows.map(row => row.getAttribute('data-plugin-item'))))
-      .toEqual(['subagent', 'web-search', 'agent-loop', 'shell', ...cuaSupported ? ['ui-cua'] : []])
-    for (const title of ['子智能体', '网页搜索与获取', 'Agent 循环', '终端']) {
+      .toEqual(['subagent', 'agent-loop', 'shell', ...cuaSupported ? ['ui-cua'] : []])
+    for (const title of ['子智能体', 'Agent 循环', '终端']) {
       expect(await basic.getByRole('button', { name: title, exact: true }).count()).toBe(1)
     }
     expect(await panel.getByLabel('命令超时（毫秒）').count()).toBe(0)
@@ -141,7 +141,8 @@ describe('web e2e: plugin configuration pages', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('selects search and fetch providers independently and keeps each provider’s settings', async () => {
+  // This fork removes the vendor search and fetch services together with their settings page.
+  it.skip('selects search and fetch providers independently and keeps each provider’s settings', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-search-api-settings'))
     const panel = await openPlugins()
     await openPage(panel, '网页搜索与获取')

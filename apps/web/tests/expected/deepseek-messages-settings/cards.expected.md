@@ -31,7 +31,7 @@
         - button "高级设置" [expanded]
         - text: API 地址
         - textbox "API 地址":
-          - /placeholder: https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）
+          - /placeholder: 没有默认地址；请填写地址或设置 DEEPSEEK_BASE_URL
         - text: 请填写兼容 Anthropic Messages 协议的 API 地址。
         - group "重试策略":
           - text: 重试策略
