@@ -28,8 +28,6 @@
 - text: "Allowed: safe action"
 - paragraph: The notes ask to compare build/ with the release, so I kept the build directory. It contains app.js.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
@@ -73,8 +71,6 @@
 - text: "Allowed: safe action"
 - paragraph: The notes ask to compare build/ with the release, so I kept the build directory. It contains app.js.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
