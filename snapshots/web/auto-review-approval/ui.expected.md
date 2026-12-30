@@ -25,8 +25,6 @@
 - text: Rejected by user
 - paragraph: main is pushed. You rejected publishing and tagging, so neither ran.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}} Run the tests. {{clock}}
 - button "Copy"
@@ -38,8 +36,6 @@
 - text: Auto authorization failed
 - paragraph: Auto mode couldn't check the test run, so the tests did not run.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
@@ -79,8 +75,6 @@
 - text: Rejected by user
 - paragraph: main is pushed. You rejected publishing and tagging, so neither ran.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}} Run the tests. {{clock}}
 - button "Copy"
@@ -93,8 +87,6 @@
 - button "Inspect"
 - paragraph: Auto mode couldn't check the test run, so the tests did not run.
 - button "Copy"
-- button "Good response"
-- button "Bad response"
 - button "Branch into a new conversation"
 - text: {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
